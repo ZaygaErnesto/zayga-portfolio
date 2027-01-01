@@ -1,0 +1,161 @@
+---
+import BaseLayout from '../layouts/BaseLayout.astro';
+import Icon from '../components/Icon.astro';
+import { profile, work, projects } from '../data/portfolio';
+
+const latestWork = work.slice(0, 2);
+const featured = projects.filter((p) => p.featured).slice(0, 3);
+---
+
+<BaseLayout title={`${profile.name} | ${profile.role}`}>
+  <header class="space-y-4">
+    <div class="flex flex-wrap items-start justify-between gap-3">
+      <div class="flex min-w-0 items-center gap-4">
+        {profile.avatar && (
+          <img
+            src={profile.avatar}
+            alt={profile.name}
+            width="68"
+            height="68"
+            loading="eager"
+            fetchpriority="high"
+            decoding="async"
+            class="avatar-plate h-14 w-14 shrink-0 object-cover sm:h-[68px] sm:w-[68px]"
+          />
+        )}
+        <div class="min-w-0">
+          <h1 data-scramble style="font-size: clamp(1.75rem, 4vw, 2.5rem); line-height: 1.1; font-weight: 600; letter-spacing: -0.03em">
+            {profile.name}
+          </h1>
+          <p class="accent-text mt-1 font-medium">{profile.role}</p>
+        </div>
+      </div>
+      {/*<p class="flex items-center gap-3 text-sm muted">
+        <span class="inline-flex items-center gap-2">
+          {profile.available && <span class="status-dot" aria-hidden="true"></span>}
+          <span>{profile.available ? 'Available' : 'Unavailable'}</span>
+        </span>
+        <span class="inline-flex items-baseline gap-1.5 border-l hairline pl-3">
+          <time
+            id="wib-clock"
+            class="mono"
+            data-tz={profile.timezone}
+            datetime=""
+          >--:--</time>
+          <span>{profile.timezoneLabel}</span>
+        </span>
+      </p>*/}
+    </div>
+    <p style="max-width: 62ch" class="muted">{profile.pitch}</p>
+    <div class="flex flex-wrap items-center gap-2 pt-1">
+      <button type="button" id="copy-email" class="ghost-btn" data-email={profile.email}>
+        <span data-state="idle" class="inline-flex items-center gap-2">
+          <Icon name="copy" size={14} /> Copy email
+        </span>
+        <span data-state="done" class="inline-flex items-center gap-2" hidden>
+          <Icon name="check" size={14} /> Copied
+        </span>
+      </button>
+      <a class="ghost-btn" href={profile.github} target="_blank" rel="noopener noreferrer">
+        GitHub <Icon name="arrow-up-right" size={14} />
+      </a>
+      <a class="ghost-btn" href={profile.linkedin} target="_blank" rel="noopener noreferrer">
+        LinkedIn <Icon name="arrow-up-right" size={14} />
+      </a>
+    </div>
+  </header>
+
+  <div class="mt-14 grid grid-cols-1 gap-12 border-t hairline pt-10 md:grid-cols-2 md:gap-10">
+    <section aria-labelledby="latest-work">
+      <div class="mb-3 flex items-baseline justify-between">
+        <h2 id="latest-work" class="text-xl font-semibold">Recent Experience</h2>
+        <a href="/work" class="text-link">All <Icon name="arrow-right" size={14} /></a>
+      </div>
+      <ul style="list-style:none; padding:0">
+        {
+          latestWork.map((w) => (
+            <li>
+              <a href="/work" class="spec-row px-3 py-3">
+                <span class="flex items-baseline justify-between gap-3">
+                  <span class="font-semibold">{w.company}</span>
+                  <span class="mono muted" style="font-size:0.78rem">{w.period}</span>
+                </span>
+                <span class="muted" style="font-size:0.9rem">{w.role}</span>
+              </a>
+            </li>
+          ))
+        }
+      </ul>
+    </section>
+
+    <section aria-labelledby="featured-projects">
+      <div class="mb-3 flex items-baseline justify-between">
+        <h2 id="featured-projects" class="text-xl font-semibold">Featured Projects</h2>
+        <a href="/projects" class="text-link">All <Icon name="arrow-right" size={14} /></a>
+      </div>
+      <ul style="list-style:none; padding:0">
+        {
+          featured.map((p) => (
+            <li>
+              <a href={`/projects/${p.id}`} class="spec-row px-3 py-3">
+                <span class="flex items-baseline justify-between gap-3">
+                  <span class="font-semibold">{p.title}</span>
+                  <span class="mono accent-text" style="font-size:0.8rem">{p.metric}</span>
+                </span>
+                <span class="muted" style="font-size:0.9rem">{p.stack.slice(0, 3).join(', ')}</span>
+              </a>
+            </li>
+          ))
+        }
+      </ul>
+    </section>
+  </div>
+
+  <script>
+    let clockInterval: number | undefined;
+    document.addEventListener('astro:before-preparation', () => {
+      clearInterval(clockInterval);
+    });
+    document.addEventListener('astro:page-load', () => {
+    clearInterval(clockInterval);
+    const clock = document.getElementById('wib-clock');
+    if (clock) {
+      const tz = clock.dataset.tz || 'Asia/Jakarta';
+      const fmt = new Intl.DateTimeFormat('en-GB', {
+        hour: '2-digit',
+        minute: '2-digit',
+        hour12: false,
+        timeZone: tz,
+      });
+      const tick = () => {
+        const now = new Date();
+        clock.textContent = fmt.format(now);
+        clock.setAttribute('datetime', now.toISOString());
+      };
+      tick();
+      clockInterval = window.setInterval(tick, 15000);
+    }
+
+    const copyBtn = document.getElementById('copy-email');
+    if (copyBtn) {
+      const idle = copyBtn.querySelector<HTMLElement>('[data-state="idle"]')!;
+      const done = copyBtn.querySelector<HTMLElement>('[data-state="done"]')!;
+      let timer: number | undefined;
+      copyBtn.onclick = async () => {
+        try {
+          await navigator.clipboard.writeText(copyBtn.dataset.email ?? '');
+        } catch (e) {
+          return;
+        }
+        idle.hidden = true;
+        done.hidden = false;
+        clearTimeout(timer);
+        timer = window.setTimeout(() => {
+          idle.hidden = false;
+          done.hidden = true;
+        }, 1500);
+      };
+    }
+    });
+  </script>
+</BaseLayout>

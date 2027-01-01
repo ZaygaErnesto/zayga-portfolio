@@ -1,0 +1,311 @@
+---
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import Icon from '../../components/Icon.astro';
+import { profile, projects, achievements, type ProjectItem } from '../../data/portfolio';
+
+export function getStaticPaths() {
+  return projects.map((project, idx) => ({
+    params: { id: project.id },
+    props: {
+      project,
+      next: projects[(idx + 1) % projects.length],
+      total: projects.length,
+    },
+  }));
+}
+
+interface Props {
+  project: ProjectItem;
+  next: ProjectItem;
+  total: number;
+}
+
+const { project, next, total } = Astro.props;
+const repoLabel = project.repoUrl?.includes('gitlab.com')
+  ? 'GitLab'
+  : project.repoUrl?.includes('github.com')
+    ? 'GitHub'
+    : 'Repository';
+
+const firstImg = project.images?.[0];
+const heroImage = Array.isArray(firstImg) ? firstImg[0] : firstImg;
+const bodyImages = project.images?.slice(1) ?? [];
+const leadSection = project.article[0];
+const bodySections = project.article.slice(1);
+const extraImages = bodyImages.slice(bodySections.length).filter((i) => Array.isArray(i) || i.src);
+const relatedAchievement = project.achievementId
+  ? achievements.find((a) => a.id === project.achievementId)
+  : undefined;
+---
+
+<BaseLayout title={`${project.title} | ${profile.name}`} description={project.summary}>
+  <article class="case-article">
+    <div class="mb-3 flex items-center justify-between gap-4">
+      <a href="/projects" class="case-back">
+        <Icon name="arrow-left" size={15} /> All Projects
+      </a>
+      <span class="mono muted" style="font-size:0.8rem">
+        {project.index} / {String(total).padStart(2, '0')}
+      </span>
+    </div>
+
+    <header>
+      <h1 class="case-title">{project.title}</h1>
+      <p class="case-kind flex flex-wrap items-baseline gap-x-4 gap-y-1">
+        {project.role && <span>{project.role}</span>}
+        {project.year && <span class="mono">{project.year}</span>}
+        <span class="accent-text font-medium">{project.metric}</span>
+      </p>
+
+      {
+        heroImage && (
+          <figure>
+            <div
+              class="case-media"
+              transition:name={`project-cover-${project.id}`}
+              style={heroImage.maxWidth ? `max-width: ${heroImage.maxWidth}; margin-inline: auto;` : undefined}
+            >
+              <button
+                type="button"
+                class="block w-full text-left"
+                data-lightbox-src={heroImage.src}
+                data-lightbox-alt={heroImage.alt}
+                data-lightbox-caption={heroImage.caption ?? heroImage.alt}
+                aria-label={`View full size image: ${heroImage.alt}`}
+              >
+                <img
+                  src={heroImage.src}
+                  alt={heroImage.alt}
+                  loading="eager"
+                  fetchpriority="high"
+                  decoding="async"
+                  class="block h-auto w-full"
+                />
+              </button>
+            </div>
+            <figcaption class="case-caption">{heroImage.caption ?? heroImage.alt}</figcaption>
+          </figure>
+        )
+      }
+
+      {leadSection && <p class="case-lead">{leadSection.body}</p>}
+
+      <div class="mt-6 space-y-4">
+        {(project.repoUrl || project.demoUrl || relatedAchievement) && (
+          <nav aria-label="Project links" class="flex flex-wrap items-center gap-2.5">
+            {project.repoUrl && (
+              <a class="ghost-btn" href={project.repoUrl} target="_blank" rel="noopener noreferrer">
+                {repoLabel} <Icon name="arrow-up-right" size={14} />
+              </a>
+            )}
+            {project.demoUrl && (
+              <a class="ghost-btn" href={project.demoUrl} target="_blank" rel="noopener noreferrer">
+                Live Demo <Icon name="arrow-up-right" size={14} />
+              </a>
+            )}
+            {relatedAchievement && (
+              <a class="ghost-btn whitespace-nowrap" href={`/achievements/${relatedAchievement.id}`}>
+                {relatedAchievement.badge} <Icon name="arrow-right" size={14} />
+              </a>
+            )}
+          </nav>
+        )}
+
+        <div class="space-y-2.5 pt-1">
+          <p style="font-size:0.88rem">
+            <span class="mono muted" style="font-size:0.78rem">Flow</span>
+            <span class="mono" style="font-size:0.82rem; margin-left:0.6rem">{project.flow}</span>
+          </p>
+          <div class="flex flex-wrap gap-1.5">
+            {project.stack.map((s) => <span class="tag">{s}</span>)}
+          </div>
+        </div>
+      </div>
+    </header>
+
+    {
+      bodySections.map((sec, idx) => {
+        const img = bodyImages[idx];
+        return (
+          <section class="study-section">
+            <h2>{sec.heading}</h2>
+            <p>{sec.body}</p>
+            {img &&
+              (Array.isArray(img) || img.src) &&
+              (Array.isArray(img) ? (
+                <div class="case-capture grid grid-cols-1 gap-4 sm:grid-cols-2">
+                  {img.map((item) => (
+                    <figure>
+                      <div
+                        class="case-media"
+                        style={
+                          item.maxWidth ? `max-width: ${item.maxWidth}; margin-inline: auto;` : undefined
+                        }
+                      >
+                        <button
+                          type="button"
+                          class="block w-full text-left"
+                          data-lightbox-src={item.src}
+                          data-lightbox-alt={item.alt}
+                          data-lightbox-caption={item.caption ?? item.alt}
+                          aria-label={`View full size image: ${item.alt}`}
+                        >
+                          <img
+                            src={item.src}
+                            alt={item.alt}
+                            loading="lazy"
+                            decoding="async"
+                            class="block h-auto w-full"
+                          />
+                        </button>
+                      </div>
+                      <figcaption class="case-caption">{item.caption ?? item.alt}</figcaption>
+                    </figure>
+                  ))}
+                </div>
+              ) : (
+                <figure class="case-capture">
+                  <div
+                    class="case-media"
+                    style={img.maxWidth ? `max-width: ${img.maxWidth}; margin-inline: auto;` : undefined}
+                  >
+                    <button
+                      type="button"
+                      class="block w-full text-left"
+                      data-lightbox-src={img.src}
+                      data-lightbox-alt={img.alt}
+                      data-lightbox-caption={img.caption ?? img.alt}
+                      aria-label={`View full size image: ${img.alt}`}
+                    >
+                      <img
+                        src={img.src}
+                        alt={img.alt}
+                        loading="lazy"
+                        decoding="async"
+                        class="block h-auto w-full"
+                      />
+                    </button>
+                  </div>
+                  <figcaption class="case-caption">{img.caption ?? img.alt}</figcaption>
+                </figure>
+              ))}
+          </section>
+        );
+      })
+    }
+
+    {
+      extraImages.map((img) =>
+        Array.isArray(img) ? (
+          <div class="case-capture grid grid-cols-1 gap-4 sm:grid-cols-2">
+            {img.map((item) => (
+              <figure>
+                <div
+                  class="case-media"
+                  style={
+                    item.maxWidth ? `max-width: ${item.maxWidth}; margin-inline: auto;` : undefined
+                  }
+                >
+                  <button
+                    type="button"
+                    class="block w-full text-left"
+                    data-lightbox-src={item.src}
+                    data-lightbox-alt={item.alt}
+                    data-lightbox-caption={item.caption ?? item.alt}
+                    aria-label={`View full size image: ${item.alt}`}
+                  >
+                    <img
+                      src={item.src}
+                      alt={item.alt}
+                      loading="lazy"
+                      decoding="async"
+                      class="block h-auto w-full"
+                    />
+                  </button>
+                </div>
+                <figcaption class="case-caption">{item.caption ?? item.alt}</figcaption>
+              </figure>
+            ))}
+          </div>
+        ) : (
+          <figure class="case-capture">
+            <div
+              class="case-media"
+              style={img.maxWidth ? `max-width: ${img.maxWidth}; margin-inline: auto;` : undefined}
+            >
+              <button
+                type="button"
+                class="block w-full text-left"
+                data-lightbox-src={img.src}
+                data-lightbox-alt={img.alt}
+                data-lightbox-caption={img.caption ?? img.alt}
+                aria-label={`View full size image: ${img.alt}`}
+              >
+                <img
+                  src={img.src}
+                  alt={img.alt}
+                  loading="lazy"
+                  decoding="async"
+                  class="block h-auto w-full"
+                />
+              </button>
+            </div>
+            <figcaption class="case-caption">{img.caption ?? img.alt}</figcaption>
+          </figure>
+        ),
+      )
+    }
+
+    <nav aria-label="Next project" class="case-next-wrap">
+      <a href={`/projects/${next.id}`} class="case-next">
+        <span class="case-next-label">Next project</span>
+        <span class="case-next-title">
+          <span>{next.title}</span>
+          <Icon name="arrow-right" size={22} />
+        </span>
+      </a>
+    </nav>
+  </article>
+
+  <dialog id="image-lightbox" class="lightbox" aria-label="Image preview">
+    <div class="flex items-center justify-between gap-4 border-b hairline px-4 py-3">
+      <p id="lb-caption" class="text-sm muted truncate"></p>
+      <button type="button" id="lb-close" class="ghost-btn shrink-0" aria-label="Close">
+        <Icon name="x" size={14} /> Close
+      </button>
+    </div>
+    <div id="lb-stage" class="p-3 sm:p-4"></div>
+  </dialog>
+
+  <script>
+    document.addEventListener('astro:page-load', () => {
+    const dialog = document.getElementById('image-lightbox') as HTMLDialogElement | null;
+    const lbStage = document.getElementById('lb-stage');
+    const lbCaption = document.getElementById('lb-caption');
+    const lbClose = document.getElementById('lb-close');
+
+    if (dialog && lbStage && lbCaption) {
+      document.querySelectorAll<HTMLElement>('[data-lightbox-src]').forEach((trigger) => {
+        trigger.addEventListener('click', () => {
+          const img = document.createElement('img');
+          img.src = trigger.dataset.lightboxSrc ?? '';
+          img.alt = trigger.dataset.lightboxAlt ?? '';
+          img.className = 'block max-h-[75vh] w-full object-contain';
+          lbStage.replaceChildren(img);
+          lbCaption.textContent = trigger.dataset.lightboxCaption ?? '';
+          dialog.showModal();
+        });
+      });
+
+      const closeModal = () => {
+        dialog.close();
+        lbStage.replaceChildren();
+      };
+      lbClose?.addEventListener('click', closeModal);
+      dialog.addEventListener('click', (e) => {
+        if (e.target === dialog) closeModal();
+      });
+    }
+    });
+  </script>
+</BaseLayout>

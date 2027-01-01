@@ -1,0 +1,169 @@
+---
+import '@fontsource/geist-sans/400.css';
+import '@fontsource/geist-sans/500.css';
+import '@fontsource/geist-sans/600.css';
+import '@fontsource/geist-sans/700.css';
+import '@fontsource/jetbrains-mono/400.css';
+import '@fontsource/jetbrains-mono/500.css';
+import '@fontsource/jetbrains-mono/600.css';
+import '../styles/global.css';
+import Navbar from '../components/Navbar.astro';
+import Footer from '../components/Footer.astro';
+import { ClientRouter } from 'astro:transitions';
+
+interface Props {
+  title: string;
+  description?: string;
+}
+const {
+  title,
+  description = 'Portfolio of Muhammad Zayga Ernesto, Software Developer.',
+} = Astro.props;
+---
+
+<!doctype html>
+<html lang="en" data-theme="dark">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>{title}</title>
+    <meta name="description" content={description} />
+    <meta property="og:title" content={title} />
+    <meta property="og:description" content={description} />
+    <meta property="og:type" content="website" />
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <script is:inline>
+      try {
+        var t = localStorage.getItem('theme');
+        document.documentElement.dataset.theme = t === 'light' ? 'light' : 'dark';
+      } catch (e) {}
+    </script>
+    <ClientRouter />
+  </head>
+  <body>
+    <a href="#main-content" class="skip-link">Skip to content</a>
+    <Navbar />
+    <main
+      id="main-content"
+      class="mx-auto w-full max-w-4xl px-5 py-10 sm:px-8 sm:py-14"
+    >
+      <slot />
+    </main>
+    <Footer />
+
+    <script>
+      import { navigate } from 'astro:transitions/client';
+
+      const root = document.documentElement;
+
+      function syncTheme() {
+        const light = root.dataset.theme === 'light';
+        const label = document.getElementById('theme-label');
+        if (label) label.textContent = light ? 'Ink' : 'Paper';
+        document.querySelectorAll<HTMLElement>('[data-icon]').forEach((el) => {
+          const isSun = el.dataset.icon === 'sun';
+          el.hidden = light ? isSun : !isSun;
+        });
+      }
+      function applyNextTheme() {
+        const next = root.dataset.theme === 'light' ? 'dark' : 'light';
+        root.dataset.theme = next;
+        try {
+          localStorage.setItem('theme', next);
+        } catch (e) {}
+        syncTheme();
+      }
+      function toggleTheme() {
+        const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+        if (typeof document.startViewTransition === 'function' && !reduce) {
+          root.dataset.themeSwitch = '';
+          const vt = document.startViewTransition(() => applyNextTheme());
+          vt.finished.finally(() => {
+            delete root.dataset.themeSwitch;
+          });
+        } else {
+          applyNextTheme();
+        }
+      }
+
+      const GLYPHS = '!<>-_\\/[]{}=+*^?#01';
+      const activeScrambles = new Set<number>();
+
+      function runScramble(el: HTMLElement) {
+        if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+        const target = (el.dataset.scrambleText ?? el.textContent ?? '').trim();
+        if (!target) return;
+        el.dataset.scrambleText = target;
+        el.setAttribute('aria-label', target);
+        const h = el.offsetHeight;
+        if (h) el.style.minHeight = `${h}px`;
+
+        const duration = 320;
+        const step = 26;
+        const start = performance.now();
+        let lastPaint = -step;
+        let rafId = 0;
+
+        const frame = (now: number) => {
+          const elapsed = now - start;
+          const progress = Math.min(elapsed / duration, 1);
+          if (progress >= 1) {
+            el.textContent = target;
+            el.style.minHeight = '';
+            activeScrambles.delete(rafId);
+            return;
+          }
+          if (elapsed - lastPaint >= step) {
+            lastPaint = elapsed;
+            el.textContent = target
+              .split('')
+              .map((ch, i) =>
+                ch === ' ' || i / target.length < progress
+                  ? ch
+                  : GLYPHS[Math.floor(Math.random() * GLYPHS.length)]
+              )
+              .join('');
+          }
+          activeScrambles.delete(rafId);
+          rafId = requestAnimationFrame(frame);
+          activeScrambles.add(rafId);
+        };
+        rafId = requestAnimationFrame(frame);
+        activeScrambles.add(rafId);
+      }
+
+      document.addEventListener('astro:before-preparation', () => {
+        activeScrambles.forEach((id) => cancelAnimationFrame(id));
+        activeScrambles.clear();
+      });
+
+      document.addEventListener('astro:before-swap', (ev) => {
+        (ev as any).newDocument.documentElement.dataset.theme = root.dataset.theme ?? 'dark';
+      });
+      document.addEventListener('astro:page-load', () => {
+        const btn = document.getElementById('theme-toggle');
+        if (btn) btn.onclick = toggleTheme;
+        syncTheme();
+        document.querySelectorAll<HTMLElement>('[data-scramble]').forEach(runScramble);
+      });
+
+      const w = window as any;
+      if (!w.__keysBound) {
+        w.__keysBound = true;
+        document.addEventListener('keydown', (e) => {
+          if (e.ctrlKey || e.metaKey || e.altKey) return;
+          const el = e.target as HTMLElement | null;
+          if (el && /^(INPUT|TEXTAREA|SELECT)$/.test(el.tagName)) return;
+          if (el?.isContentEditable) return;
+          const routes: Record<string, string> = { '1': '/', '2': '/work', '3': '/projects' };
+          if (routes[e.key]) {
+            const cur = window.location.pathname.replace(/\/$/, '') || '/';
+            if (cur !== routes[e.key]) navigate(routes[e.key]);
+          } else if (e.key === 't') {
+            toggleTheme();
+          }
+        });
+      }
+    </script>
+  </body>
+</html>

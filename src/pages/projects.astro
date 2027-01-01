@@ -1,0 +1,35 @@
+---
+import BaseLayout from '../layouts/BaseLayout.astro';
+import Icon from '../components/Icon.astro';
+import ProjectSpecList from '../components/ProjectSpecList.astro';
+import { profile, projects } from '../data/portfolio';
+---
+
+<BaseLayout title={`Projects | ${profile.name}`} description="Software development projects with architecture flows and case studies.">
+  <header class="space-y-2">
+    <h1 data-scramble style="font-size: clamp(1.75rem, 3.5vw, 2.25rem); font-weight: 600; letter-spacing: -0.03em">
+      Projects
+    </h1>
+    <p class="muted" style="max-width:62ch">
+      Select a project for its case study, architecture, and visuals.
+    </p>
+    {
+      profile.portfolioUrl && (
+        <p class="pt-1">
+          <a
+            href={profile.portfolioUrl}
+            target="_blank"
+            rel="noopener noreferrer"
+            class="text-link"
+          >
+            Full portfolio deck <Icon name="arrow-up-right" size={14} />
+          </a>
+        </p>
+      )
+    }
+  </header>
+
+  <div class="mt-8">
+    <ProjectSpecList projects={projects} />
+  </div>
+</BaseLayout>

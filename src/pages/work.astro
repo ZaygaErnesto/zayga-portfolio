@@ -1,0 +1,132 @@
+---
+import BaseLayout from '../layouts/BaseLayout.astro';
+import Icon from '../components/Icon.astro';
+import { profile, work, achievements, education, skills } from '../data/portfolio';
+---
+
+<BaseLayout title={`Work | ${profile.name}`} description="Work experience, achievements, education, and technical skills.">
+  <header class="flex flex-wrap items-baseline justify-between gap-2">
+    <h1 data-scramble style="font-size: clamp(1.75rem, 3.5vw, 2.25rem); font-weight: 600; letter-spacing: -0.03em">
+      Experience
+    </h1>
+    <p class="mono muted" style="font-size:0.85rem">2025 to 2026</p>
+  </header>
+
+  <ol
+    class="relative mt-10 border-l hairline"
+    style="list-style:none; padding:0; margin-left:0.25rem"
+  >
+    {
+      work.map((w, i) => (
+        <li class="relative pb-10 pl-7 last:pb-0">
+          <span
+            aria-hidden="true"
+            class="absolute -left-[5px] top-2 h-[9px] w-[9px] rounded-full"
+            style={`background: ${i === 0 ? 'var(--accent)' : 'var(--line)'}`}
+          />
+          <div class="flex flex-wrap items-baseline justify-between gap-x-4">
+            <h2 class="text-lg font-semibold">{w.company}</h2>
+            <p class="mono muted" style="font-size:0.8rem">{w.period}</p>
+          </div>
+          <p class="accent-text" style="font-size:0.92rem">{w.role}</p>
+          <p class="mt-2 muted" style="max-width:62ch">{w.impact}</p>
+          <div class="mt-3 flex flex-wrap gap-1.5">
+            {w.stack.map((s) => <span class="tag">{s}</span>)}
+          </div>
+        </li>
+      ))
+    }
+  </ol>
+
+  <section aria-labelledby="achievements-heading" class="mt-14 border-t hairline pt-10">
+    <h2 id="achievements-heading" class="text-xl font-semibold">Achievements</h2>
+    <ul class="mt-4 space-y-1" style="list-style:none; padding:0">
+      {
+        achievements.map((a) => (
+          <li>
+            <a
+              href={`/achievements/${a.id}`}
+              class="spec-row flex items-center justify-between gap-3 px-2.5 py-3 sm:gap-4 sm:px-3"
+            >
+              <span class="flex items-center gap-3 sm:gap-4 min-w-0">
+                {a.images?.[0] && (
+                  <span
+                    class="thumb-plate block h-[38px] w-[58px] shrink-0 sm:h-[44px] sm:w-[68px]"
+                    transition:name={`achievement-cover-${a.id}`}
+                  >
+                    <img
+                      src={(Array.isArray(a.images[0]) ? a.images[0][0] : a.images[0]).src.replace('/projects/opt/', '/projects/thumbs/')}
+                      alt=""
+                      width="68"
+                      height="44"
+                      loading="lazy"
+                      decoding="async"
+                      class="h-full w-full object-cover"
+                    />
+                  </span>
+                )}
+                <span class="min-w-0">
+                  <span class="block font-semibold truncate" style="font-size:1.02rem">
+                    {a.title}
+                  </span>
+                  <span class="flex flex-wrap items-baseline gap-x-2.5 text-sm muted">
+                    <span class="truncate">{a.organizer}</span>
+                    <span class="mono shrink-0" style="font-size:0.78rem">{a.period}</span>
+                  </span>
+                  <span class="mono accent-text block sm:hidden" style="font-size:0.78rem">
+                    {a.badge}
+                  </span>
+                </span>
+              </span>
+              <span class="flex items-center gap-3 shrink-0">
+                <span class="mono accent-text hidden sm:inline whitespace-nowrap" style="font-size:0.84rem">
+                  {a.badge}
+                </span>
+                <Icon name="arrow-right" size={16} class="row-arrow muted" />
+              </span>
+            </a>
+          </li>
+        ))
+      }
+    </ul>
+  </section>
+
+  <section aria-labelledby="education-heading" class="mt-14 border-t hairline pt-10">
+    <h2 id="education-heading" class="text-xl font-semibold">Education</h2>
+    <ul class="mt-5 space-y-6" style="list-style:none; padding:0">
+      {
+        education.map((e) => (
+          <li>
+            <div class="flex flex-wrap items-baseline justify-between gap-x-4">
+              <h3 class="text-lg font-semibold">{e.institution}</h3>
+              <p class="mono muted" style="font-size:0.8rem">{e.period}</p>
+            </div>
+            <p class="flex flex-wrap items-baseline gap-x-3 gap-y-1">
+              <span class="accent-text" style="font-size:0.92rem">{e.degree}</span>
+              <span class="mono muted" style="font-size:0.82rem">{e.gpa}</span>
+            </p>
+            <div class="mt-3 flex flex-wrap gap-1.5">
+              {e.coursework.map((c) => <span class="tag">{c}</span>)}
+            </div>
+          </li>
+        ))
+      }
+    </ul>
+  </section>
+
+  <section aria-labelledby="skills-heading" class="mt-14 border-t hairline pt-10">
+    <h2 id="skills-heading" class="text-xl font-semibold">Technical Skills</h2>
+    <div class="mt-5 grid grid-cols-1 gap-6 sm:grid-cols-2">
+      {
+        skills.map((group) => (
+          <div>
+            <h3 class="text-sm font-semibold">{group.category}</h3>
+            <div class="mt-2.5 flex flex-wrap gap-1.5">
+              {group.items.map((item) => <span class="tag">{item}</span>)}
+            </div>
+          </div>
+        ))
+      }
+    </div>
+  </section>
+</BaseLayout>

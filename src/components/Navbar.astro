@@ -1,0 +1,69 @@
+---
+import Icon from './Icon.astro';
+
+const path = Astro.url.pathname.replace(/\/$/, '') || '/';
+const isCurrent = (href: string) =>
+  href === '/'
+    ? path === '/'
+    : href === '/work'
+      ? path === '/work' || path.startsWith('/work/') || path.startsWith('/achievements/')
+      : path === href || path.startsWith(href + '/');
+const links = [
+  { href: '/', idx: '01', label: 'Home', key: '1' },
+  { href: '/work', idx: '02', label: 'Work', key: '2' },
+  { href: '/projects', idx: '03', label: 'Projects', key: '3' },
+];
+---
+
+<header
+  class="sticky top-0 z-40 border-b hairline"
+  style="background: var(--bg)"
+  transition:name="site-nav"
+  transition:animate="none"
+>
+  <nav
+    class="mx-auto flex w-full max-w-4xl items-center justify-between gap-4 px-5 sm:px-8"
+    aria-label="Primary"
+  >
+    <ul class="flex items-center gap-3 sm:gap-7">
+      {
+        links.map((l) => (
+          <li>
+            <a
+              href={l.href}
+              class="nav-link"
+              aria-current={isCurrent(l.href) ? 'page' : undefined}
+              aria-keyshortcuts={l.key}
+            >
+              <span class="idx max-[380px]:hidden">{l.idx}</span>
+              {l.label}
+            </a>
+          </li>
+        ))
+      }
+    </ul>
+    <div class="flex items-center gap-2">
+      <button
+        type="button"
+        id="theme-toggle"
+        class="ghost-btn !border-0"
+        aria-label="Toggle theme"
+        aria-keyshortcuts="t"
+      >
+        <span data-icon="sun"><Icon name="sun" /></span>
+        <span data-icon="moon" hidden><Icon name="moon" /></span>
+      </button>
+      {/*<a
+        href="/resume.pdf"
+        target="_blank"
+        rel="noopener noreferrer"
+        class="ghost-btn"
+        aria-label="Resume.pdf"
+      >
+        <span class="hidden sm:inline">Resume.pdf</span>
+        <span class="sm:hidden">CV</span>
+        <Icon name="arrow-up-right" size={14} />
+      </a>*/}
+    </div>
+  </nav>
+</header>
